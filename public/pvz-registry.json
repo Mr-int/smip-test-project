@@ -1,0 +1,21 @@
+{
+  "checkedAt": "2026-11-28",
+  "source": "Каталог ПВЗ СДЭК (демо-выгрузка, коды синтетические)",
+  "points": [
+    { "code": "CHB-001", "city": "Чебоксары", "address": "ул. Мичмана Павлова, 76", "type": "ПВЗ", "available": true },
+    { "code": "CHB-002", "city": "Чебоксары", "address": "ул. Университетская, с32", "type": "Постамат", "available": true },
+    { "code": "CHB-003", "city": "Чебоксары", "address": "ул. Гражданская, 95", "type": "ПВЗ", "available": true },
+    { "code": "CHB-004", "city": "Чебоксары", "address": "ул. Гузовского, 16", "type": "ПВЗ", "available": true },
+    { "code": "CHB-005", "city": "Чебоксары", "address": "пр-т Максима Горького, 4", "type": "Постамат", "available": true },
+    { "code": "CHB-006", "city": "Чебоксары", "address": "ул. Пирогова, 1, корп. 6", "type": "ПВЗ", "available": true },
+    { "code": "CHB-007", "city": "Чебоксары", "address": "ул. Богдана Хмельницкого, 65", "type": "ПВЗ", "available": true },
+    { "code": "CHB-010", "city": "Чебоксары", "address": "ул. Советская, 14", "type": "ПВЗ", "available": false },
+    { "code": "CHB-011", "city": "Чебоксары", "address": "ул. Красная Площадь, 10", "type": "ПВЗ", "available": false },
+    { "code": "MSK-001", "city": "Москва", "address": "ул. Новопеределкинская, 13А", "type": "Постамат", "available": true },
+    { "code": "MSK-002", "city": "Москва", "address": "ул. Шолохова, 9а", "type": "ПВЗ", "available": true },
+    { "code": "MSK-003", "city": "Москва", "address": "ул. Федосьино, 2", "type": "ПВЗ", "available": true },
+    { "code": "MSK-004", "city": "Москва", "address": "ул. Производственная, 10к1", "type": "ПВЗ", "available": true },
+    { "code": "MSK-005", "city": "Москва", "address": "ул. Лукинская, 8, корп.1", "type": "ПВЗ", "available": true },
+    { "code": "MSK-010", "city": "Москва", "address": "Киевское ш. 22 КМ ДВЛД, 6 стр. 1, пом/ком I/268", "type": "ПВЗ", "available": false }
+  ]
+}
