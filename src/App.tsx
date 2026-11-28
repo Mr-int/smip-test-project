@@ -1,4 +1,4 @@
-import { useMemo, useState, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import {
   formatCheckedAt,
   normalize,
@@ -11,6 +11,46 @@ import { jsonRegistrySource } from './services/jsonRegistrySource';
 import type { RegistrySource } from './services/registrySource';
 
 const CONFIRM_ERROR = 'Код не найден в реестре или пункт недоступен для выдачи.';
+const THEME_STORAGE_KEY = 'pvz-theme';
+
+type ThemePreference = 'light' | 'dark' | 'system';
+type ResolvedTheme = 'light' | 'dark';
+
+const THEME_OPTIONS: ThemePreference[] = ['light', 'dark', 'system'];
+
+const THEME_LABELS: Record<ThemePreference, string> = {
+  light: 'Светлая тема',
+  dark: 'Тёмная тема',
+  system: 'Системная тема',
+};
+
+const THEME_ICONS: Record<ThemePreference, string> = {
+  light: '☀',
+  dark: '🌙',
+  system: '🖥',
+};
+
+function isThemePreference(value: string | null): value is ThemePreference {
+  return value === 'light' || value === 'dark' || value === 'system';
+}
+
+function readThemePreference(): ThemePreference {
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return isThemePreference(stored) ? stored : 'system';
+  } catch {
+    return 'system';
+  }
+}
+
+function resolveTheme(preference: ThemePreference): ResolvedTheme {
+  if (preference !== 'system') return preference;
+
+  return typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light';
+}
 
 interface AppProps {
   source?: RegistrySource;
@@ -23,6 +63,30 @@ export default function App({ source = jsonRegistrySource }: AppProps) {
   const [codeInput, setCodeInput] = useState('');
   const [confirmation, setConfirmation] = useState<PvzPoint | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [themePreference, setThemePreference] =
+    useState<ThemePreference>(readThemePreference);
+
+  useEffect(() => {
+    const applyTheme = () => {
+      document.documentElement.dataset.theme = resolveTheme(themePreference);
+    };
+
+    applyTheme();
+
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, themePreference);
+    } catch {
+      // localStorage может быть недоступен — тема всё равно применена.
+    }
+
+    if (themePreference !== 'system' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    mediaQuery.addEventListener('change', applyTheme);
+    return () => mediaQuery.removeEventListener('change', applyTheme);
+  }, [themePreference]);
 
   const results = useMemo(
     () => (registry ? searchPoints(query, registry) : []),
@@ -41,9 +105,13 @@ export default function App({ source = jsonRegistrySource }: AppProps) {
     setConfirmError(null);
   }
 
-  function handleQueryChange(event: ChangeEvent<HTMLInputElement>) {
-    setQuery(event.target.value);
+  function applyQuery(value: string) {
+    setQuery(value);
     resetChoice();
+  }
+
+  function handleQueryChange(event: ChangeEvent<HTMLInputElement>) {
+    applyQuery(event.target.value);
   }
 
   function handleSelect(point: PvzPoint) {
@@ -84,7 +152,23 @@ export default function App({ source = jsonRegistrySource }: AppProps) {
   return (
     <main className="page">
       <header className="header">
-        <h1>Выбор пункта выдачи СДЭК</h1>
+        <div className="header__top">
+          <h1>Выбор пункта выдачи СДЭК</h1>
+          <div className="theme-switch" role="group" aria-label="Тема оформления">
+            {THEME_OPTIONS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                className="theme-switch__button"
+                aria-label={THEME_LABELS[option]}
+                aria-pressed={themePreference === option}
+                onClick={() => setThemePreference(option)}
+              >
+                {THEME_ICONS[option]}
+              </button>
+            ))}
+          </div>
+        </div>
         <p className="subtitle">Найдите доступный пункт, выберите его и подтвердите код.</p>
       </header>
 
@@ -126,19 +210,43 @@ export default function App({ source = jsonRegistrySource }: AppProps) {
           <section className="section" aria-labelledby="search-title">
             <h2 id="search-title">Поиск</h2>
             <label htmlFor="search">Город, часть адреса или код ПВЗ</label>
-            <div className="search-input">
-              <span className="search-input__icon" aria-hidden="true">
-                ⌕
+            <div className="search-field">
+              <span className="search-field__icon" aria-hidden="true">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.5" />
+                  <path
+                    d="M10.5 10.5L14 14"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
               </span>
               <input
                 id="search"
                 type="search"
-                className="search-input__control"
+                className="search-field__input"
                 value={query}
                 onChange={handleQueryChange}
                 placeholder="Например: Чебоксары Мичмана или CHB-001"
                 autoComplete="off"
               />
+              {query !== '' && (
+                <button
+                  type="button"
+                  className="search-field__clear"
+                  aria-label="Очистить поиск"
+                  onClick={() => applyQuery('')}
+                >
+                  ×
+                </button>
+              )}
             </div>
 
             <div className="results" aria-live="polite">
@@ -155,7 +263,7 @@ export default function App({ source = jsonRegistrySource }: AppProps) {
                       <li key={point.code}>
                         <button
                           type="button"
-                          className={`card${selectedCode === point.code ? ' card--selected' : ''}`}
+                          className="card"
                           aria-pressed={selectedCode === point.code}
                           onClick={() => handleSelect(point)}
                         >
@@ -188,14 +296,14 @@ export default function App({ source = jsonRegistrySource }: AppProps) {
               проверяется по реестру.
             </p>
             <label htmlFor="code">Код ПВЗ</label>
-            <div className="search-input">
-              <span className="search-input__icon" aria-hidden="true">
+            <div className="search-field" data-invalid={confirmError ? 'true' : undefined}>
+              <span className="search-field__icon" aria-hidden="true">
                 #
               </span>
               <input
                 id="code"
                 type="text"
-                className="search-input__control"
+                className="search-field__input"
                 value={codeInput}
                 onChange={handleCodeChange}
                 placeholder="Например, CHB-001"
